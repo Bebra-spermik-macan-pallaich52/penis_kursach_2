@@ -49,13 +49,19 @@ def enroll(olympiad_id, token):
         raise
 
 
-def refresh_session(token):
+def refresh_session(refresh_token):
     try:
         return requests.post(
             f"{BASE_URL}/auth/refresh",
-            headers={"Authorization": f"Bearer {token}"},
+            json={"refresh_token": refresh_token},
             timeout=TIMEOUT,
         )
     except Exception as error:
         log_error(error, "refresh_session")
         raise
+
+
+def logout(token):
+    return requests.delete(
+        f"{BASE_URL}/auth/session", headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT
+    )

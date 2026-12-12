@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | PK | id | INTEGER | нет | БД: последовательность, шаг 1 | Идентификатор аккаунта |
 | UQ | username | VARCHAR (50) | нет | БД: UNIQUE | Уникальный логин, 3–50 символов |
-| — | password_hash | VARCHAR (256) | нет | — | PBKDF2-хеш; исходный пароль не хранится |
+| — | password_hash | VARCHAR (256) | нет | — | Argon2id; прежние PBKDF2-хеши поддерживаются |
 | — | full_name | VARCHAR (150) | нет | — | Фамилия, имя, отчество |
 | — | birth_date | DATE | да | API: прошлое; обязательно студенту | Дата рождения; для студента обязательна |
 | UQ | email | VARCHAR (254) | нет | БД: UNIQUE | Уникальная электронная почта |
@@ -85,6 +85,22 @@ users → olympiads: один преподаватель отвечает за �
 | token_hash | BYTEA | PK, NOT NULL, ровно 32 байта | SHA-256 от выданного JWT |
 | user_id | INTEGER | NOT NULL, FK → users.id, ON DELETE CASCADE | Владелец сеанса |
 | expires_at | TIMESTAMPTZ | NOT NULL | Значение exp выданного JWT |
+| token_type | VARCHAR(7) | NOT NULL, access или refresh | Назначение токена |
+| session_id | UUID | обязателен для refresh | Идентификатор пары токенов |
 
 Индекс `auth_sessions_user_expiry_idx (user_id, expires_at)` используется при
 удалении прежних сеансов пользователя и очистке истёкших при выдаче токена.
+
+## Журнал действий journal_events
+
+| Поле | Тип | Назначение |
+|---|---|---|
+| id | SERIAL | Первичный ключ |
+| actor_id | INTEGER | Ссылка на пользователя, ON DELETE SET NULL |
+| action | VARCHAR(40) | Код выполненной операции |
+| entity | VARCHAR(24) | Тип объекта |
+| entity_id | INTEGER | Идентификатор объекта |
+| created_at | TIMESTAMPTZ | Время события |
+
+Индекс `journal_events_created_idx (created_at, id)` используется при выдаче
+журнала по времени. Идентификатор объекта сохраняется после его удаления.

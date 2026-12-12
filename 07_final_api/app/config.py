@@ -9,3 +9,4 @@ JWT_SECRET = os.getenv("JWT_SECRET", "")
 TOKEN_MINUTES = int(os.getenv("TOKEN_MINUTES", "60"))
 STORAGE = Path(os.getenv("STORAGE_DIR", str(ROOT / "storage")))
 MAX_FILE_SIZE = 5 * 1024 * 1024
+REFRESH_DAYS = int(os.getenv("REFRESH_DAYS", "7"))

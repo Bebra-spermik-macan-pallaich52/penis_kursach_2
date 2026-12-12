@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Олимпиадное движение — v1",
-    "description": "Учёт участия студентов в олимпиадах и конкурсах профессионального мастерства.\n\nРоли: **student**, **teacher**, **admin**. Гость читает общедоступные данные.\nДля входа используйте POST /auth/token (form-data: username, password),\nзатем кнопку Authorize. Токен передаётся в Authorization: Bearer.\nЭтап 7. Статусы протокола: draft → prepared → published; prepared → draft.\nОшибки: 401 — нет авторизации; 403 — нет прав; 404 — нет объекта;\n409 — конфликт состояния или дубликат; 422 — неверные данные; 413 — файл больше 5 МБ.\n429 — превышен лимит запросов; Retry-After указывает время ожидания в секундах.\n",
+    "description": "Учёт участия студентов в олимпиадах и конкурсах профессионального мастерства.\n\nРоли: **student**, **teacher**, **admin**. Гость читает общедоступные данные.\nВход: POST /auth/login или /auth/token, поля формы username и password.\nДля защищённых операций передайте access-токен в Authorization: Bearer.\nДля обновления отправьте refresh_token в теле POST /auth/refresh.\nЭтап 7. Статусы протокола: draft → prepared → published; prepared → draft.\nОшибки: 401 — нет авторизации; 403 — нет прав; 404 — нет объекта;\n409 — конфликт состояния или дубликат; 422 — неверные данные; 413 — файл больше 5 МБ.\n429 — превышен лимит запросов; Retry-After указывает время ожидания в секундах.\n",
     "version": "v1"
   },
   "paths": {
@@ -11,7 +11,7 @@
         "tags": [
           "Авторизация и профиль"
         ],
-        "summary": "Получить JWT-токен",
+        "summary": "Получить пару JWT-токенов",
         "operationId": "login_auth_token_post",
         "requestBody": {
           "content": {
@@ -117,13 +117,141 @@
         }
       }
     },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Авторизация и профиль"
+        ],
+        "summary": "Войти и получить пару токенов",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login_auth_login_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный текущий пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт данных или состояния",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Файл слишком большой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка входных данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/refresh": {
       "post": {
         "tags": [
           "Авторизация и профиль"
         ],
-        "summary": "Обновить действующий JWT-токен",
+        "summary": "Получить новый access-токен",
         "operationId": "renew_token_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4118,6 +4246,63 @@
         ],
         "title": "Body_create_template_olympiads__olympiad_id__templates_post"
       },
+      "Body_login_auth_login_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login_auth_login_post"
+      },
       "Body_login_auth_token_post": {
         "properties": {
           "grant_type": {
@@ -4739,6 +4924,21 @@
         ],
         "title": "ProtocolUpdate"
       },
+      "RefreshRequest": {
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Refresh Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshRequest"
+      },
       "ResultUpdate": {
         "properties": {
           "score": {
@@ -4796,6 +4996,17 @@
           "access_token": {
             "type": "string",
             "title": "Access Token"
+          },
+          "refresh_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token"
           },
           "token_type": {
             "type": "string",

@@ -1,20 +1,27 @@
-from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy import CheckConstraint
+from sqlmodel import Field, SQLModel
 
-@dataclass
-class User:
-    username: str
-    password_hash: str
-    full_name: str
-    email: str
-    role: str
-    id: int | None = None
+
+class User(SQLModel, table=True):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role IN ('admin', 'teacher', 'student')", name="valid_role"),
+        CheckConstraint("course BETWEEN 1 AND 6", name="valid_course"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(max_length=50, unique=True)
+    password_hash: str = Field(max_length=256)
+    full_name: str = Field(max_length=150)
+    email: str = Field(max_length=254, unique=True)
+    role: str = Field(max_length=20)
     birth_date: date | None = None
-    institution: str = ""
-    education_level: str = ""
+    institution: str = Field(default="", max_length=200)
+    education_level: str = Field(default="", max_length=100)
     course: int | None = None
-    specialty: str = ""
+    specialty: str = Field(default="", max_length=150)
     is_active: bool = True
     token_version: int = 0
-    created_by: int | None = None
+    created_by: int | None = Field(default=None, foreign_key="users.id")

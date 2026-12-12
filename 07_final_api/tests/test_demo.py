@@ -1,6 +1,6 @@
 from docx import Document
 from app import init_db
-from app.database import connect
+from app.db.session import session_scope
 from app.runtime import run
 from app.security import verify_password
 
@@ -9,7 +9,7 @@ def test_demo_records_and_repeat(db, tmp_path, monkeypatch):
     """Учебные данные и документы созданы в нужном количестве и не дублируются."""
     monkeypatch.setattr(init_db, "STORAGE", tmp_path)
     async def fill():
-        async with connect() as connection:
+        async with session_scope() as connection:
             await init_db.seed_demo(connection)
     run(fill())
     tables = ("users", "olympiads", "participations", "attachments")

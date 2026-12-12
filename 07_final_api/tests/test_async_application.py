@@ -6,7 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from asyncpg import PostgresConnectionError
-from app.database import connect, fetch_one, get_db
+from sqlalchemy import text
+from app.database import connect, fetch_one
+from app.db.session import get_db, session_scope
 from app.runtime import run
 from app.main import app
 from app.names import make_full_name
@@ -18,31 +20,36 @@ def test_async_database_can_execute_queries_together(db):
     """Два запроса одновременно находятся в активном состоянии PostgreSQL."""
     async def check():
         name = 'parallel_' + uuid4().hex
-        async with connect(server_settings={"application_name": name}) as first:
-            async with connect(server_settings={"application_name": name}) as second:
-                async with connect() as control:
-                    tasks = [asyncio.create_task(fetch_one(connection, 'SELECT pg_sleep($1)', (0.5,)))
-                             for connection in (first, second)]
-                    seen = False
-                    for attempt in range(100):
-                        row = await fetch_one(control, """
-                            SELECT count(*) AS total FROM pg_stat_activity
-                            WHERE application_name = $1 AND state = 'active' AND query LIKE $2
-                            """, (name, '%pg_sleep%'))
-                        if row['total'] == 2:
-                            seen = True
-                            break
-                        await control.commit()
-                        await asyncio.sleep(0.01)
-                    await asyncio.gather(*tasks)
-                    assert seen, 'Два запроса должны выполняться в PostgreSQL одновременно'
+        async with session_scope() as first, session_scope() as second, connect() as control:
+            for connection in (first, second):
+                await connection.execute(
+                    text("SELECT set_config('application_name', :name, true)"), {"name": name}
+                )
+
+            tasks = [
+                asyncio.create_task(connection.execute(text("SELECT pg_sleep(0.5)")))
+                for connection in (first, second)
+            ]
+            seen = False
+            for _ in range(100):
+                row = await fetch_one(control, """
+                    SELECT count(*) AS total FROM pg_stat_activity
+                    WHERE application_name = $1 AND state = 'active' AND query LIKE $2
+                    """, (name, '%pg_sleep%'))
+                if row['total'] == 2:
+                    seen = True
+                    break
+                await control.commit()
+                await asyncio.sleep(0.01)
+            await asyncio.gather(*tasks)
+            assert seen, 'Два запроса должны выполняться в PostgreSQL одновременно'
     assert inspect.isasyncgenfunction(get_db)
     run(check())
 
 
 def test_password_check_does_not_block_another_login(client, accounts, monkeypatch):
     """Две проверки пароля выполняются в фоновых потоках одновременно."""
-    import app.api.auth as auth
+    import app.api.controllers.auth as auth
     original = auth.verify_password
     barrier = threading.Barrier(2)
 
@@ -127,7 +134,7 @@ def test_database_failure_uses_common_error_format(client, monkeypatch):
 
 def test_unexpected_failure_does_not_disclose_details(client, accounts, monkeypatch):
     """Неожиданная ошибка даёт 500 без внутренних сведений."""
-    import app.api.auth as auth
+    import app.api.controllers.auth as auth
 
     def failed(*args):
         raise RuntimeError('private credentials')

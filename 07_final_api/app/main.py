@@ -5,17 +5,21 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.staticfiles import StaticFiles
-from app.config import JWT_SECRET, ROOT, STORAGE
-from app.database import connect
+from app.config import JWT_SECRET, REFRESH_DAYS, ROOT, STORAGE, TOKEN_MINUTES
+from sqlalchemy import text
+from app.db.session import session_scope
+from app.migrate import migrate
 from app.schemas.error_read import ErrorRead
 from app.rate_limit import register_rate_limit
-from app.api import auth, users, olympiads, participations, protocols, attachments
+from app.api.v1 import auth, users, olympiads, participations, protocols, attachments
+from app.api.v2 import journal, olympiads as olympiads_v2, statistics
 
 DESCRIPTION = """Учёт участия студентов в олимпиадах и конкурсах профессионального мастерства.
 
 Роли: **student**, **teacher**, **admin**. Гость читает общедоступные данные.
-Для входа используйте POST /auth/token (form-data: username, password),
-затем кнопку Authorize. Токен передаётся в Authorization: Bearer.
+Вход: POST /auth/login или /auth/token, поля формы username и password.
+Для защищённых операций передайте access-токен в Authorization: Bearer.
+Для обновления отправьте refresh_token в теле POST /auth/refresh.
 Этап 7. Статусы протокола: draft → prepared → published; prepared → draft.
 Ошибки: 401 — нет авторизации; 403 — нет прав; 404 — нет объекта;
 409 — конфликт состояния или дубликат; 422 — неверные данные; 413 — файл больше 5 МБ.
@@ -29,8 +33,9 @@ async def lifespan(app):
         if len(JWT_SECRET) < 32 or JWT_SECRET == "GENERATE_WITH_CONFIGURE_SCRIPT":
             raise RuntimeError("Создайте случайный JWT_SECRET: python scripts/configure.py")
         await asyncio.to_thread(STORAGE.mkdir, parents=True, exist_ok=True)
-        async with connect() as conn:
-            await conn.execute("SELECT 1")
+        if TOKEN_MINUTES <= 0 or REFRESH_DAYS <= 0:
+            raise RuntimeError("Сроки токенов должны быть положительными")
+        await migrate()
         yield
     except Exception as error:
         log_error(error, "lifespan")
@@ -64,7 +69,9 @@ def create_api(version):
         api.include_router(auth.router)
         api.include_router(users.router)
         if version == "v2":
-            api.include_router(olympiads.v2_router)
+            api.include_router(olympiads_v2.router)
+            api.include_router(journal.router)
+            api.include_router(statistics.router)
             common_router = APIRouter()
             for route in olympiads.router.routes:
                 if route.path != "/olympiads" or "GET" not in route.methods:
@@ -117,8 +124,8 @@ app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="stati
 @app.get("/health", tags=["Состояние"], summary="Проверить подключение к БД")
 async def health():
     try:
-        async with connect() as connection:
-            await connection.execute("SELECT 1")
+        async with session_scope() as connection:
+            await connection.execute(text("SELECT 1"))
         return {"status": "ok", "database": "postgresql"}
     except Exception as error:
         log_error(error, "health")

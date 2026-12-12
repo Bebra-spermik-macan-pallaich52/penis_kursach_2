@@ -13,9 +13,10 @@ from app.runtime import run
 from app.main import app
 from app.database import connect, test_database_name as database_name
 from app.migrate import migrate
+from app.db.session import session_scope
 from app.models.user import User
 from app.models.olympiad import Olympiad
-from app.records import insert_user, insert_olympiad
+from app.records import insert_user, insert_record
 from app.security import hash_password
 from app.create_token import issue_token
 from app.rate_limit import limiter
@@ -65,7 +66,7 @@ def reset_rate_limits():
 def db(test_database):
     connection = TestDatabase()
     truncate = (
-        "TRUNCATE auth_sessions, attachments, participations, olympiads, users RESTART IDENTITY"
+        "TRUNCATE journal_events, auth_sessions, attachments, participations, olympiads, users RESTART IDENTITY"
     )
     connection.execute(truncate)
     try:
@@ -76,7 +77,7 @@ def db(test_database):
 
 @pytest.fixture
 def client(db, tmp_path, monkeypatch):
-    import app.api.attachments as files
+    import app.api.controllers.attachments as files
     monkeypatch.setattr(files, "STORAGE", tmp_path)
     with TestClient(app) as api:
         yield api
@@ -91,7 +92,7 @@ def password_hash():
 def accounts(db, password_hash):
     async def create():
         users = {}
-        async with connect() as connection:
+        async with session_scope() as connection:
             for role, username in [("admin", "admin"), ("teacher", "teacher"),
                                     ("teacher", "other_teacher"), ("student", "student"),
                                     ("student", "other_student")]:
@@ -108,7 +109,7 @@ def accounts(db, password_hash):
 @pytest.fixture
 def headers(accounts):
     async def create_headers():
-        async with connect() as connection:
+        async with session_scope() as connection:
             return {
                 name: {"Authorization": "Bearer " + await issue_token(connection, user)}
                 for name, user in accounts.items()
@@ -122,7 +123,7 @@ def olympiad(db, accounts):
     async def create():
         item = Olympiad(title="Олимпиада Python", description="Учебная олимпиада",
                         teacher_id=accounts["teacher"].id, start_date=date.today(), end_date=date.today())
-        async with connect() as connection:
-            await insert_olympiad(connection, item)
+        async with session_scope() as connection:
+            await insert_record(connection, item)
         return item
     return run(create())

@@ -16,6 +16,7 @@ def log_error(error, function):
 
 def register_handlers(app):
     try:
+        from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError, DataError as ORMDataError
         from fastapi.exceptions import RequestValidationError
         from starlette.exceptions import HTTPException
         from starlette.responses import Response
@@ -56,17 +57,22 @@ def register_handlers(app):
                 log_error(failure, "validation_error")
                 raise
 
+        @app.exception_handler(IntegrityError)
         @app.exception_handler(IntegrityConstraintViolationError)
         async def integrity_error(request, error):
             try:
                 return response(
                     "Данные нарушают ограничения базы",
-                    422 if isinstance(error, CheckViolationError) else 409,
+                    422 if (
+                        isinstance(error, CheckViolationError)
+                        or getattr(getattr(error, "orig", None), "sqlstate", None) == "23514"
+                    ) else 409,
                 )
             except Exception as failure:
                 log_error(failure, "integrity_error")
                 raise
 
+        @app.exception_handler(ORMDataError)
         @app.exception_handler(DataError)
         async def data_error(request, error):
             try:
@@ -75,6 +81,7 @@ def register_handlers(app):
                 log_error(failure, "data_error")
                 raise
 
+        @app.exception_handler(OperationalError)
         @app.exception_handler(CannotConnectNowError)
         @app.exception_handler(PostgresConnectionError)
         @app.exception_handler(ConnectionError)
@@ -85,6 +92,13 @@ def register_handlers(app):
             except Exception as failure:
                 log_error(failure, "database_error")
                 raise
+
+        @app.exception_handler(DBAPIError)
+        async def dbapi_error(request, error):
+            state = getattr(error.orig, "sqlstate", None) or ""
+            if state.startswith("08") or state in {"57P01", "57P03"} or error.connection_invalidated:
+                return await database_error(request, error)
+            return await unexpected_error(request, error)
 
         @app.exception_handler(Exception)
         async def unexpected_error(request, error):

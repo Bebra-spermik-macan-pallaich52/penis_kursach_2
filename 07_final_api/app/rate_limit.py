@@ -30,7 +30,7 @@ api_limit = make_limit("api", "120/minute")
 class RateLimitedRoute(APIRoute):
     def get_route_handler(self):
         handler = super().get_route_handler()
-        if self.path == "/auth/token":
+        if self.path in ("/auth/token", "/auth/login"):
             limit = login_limit
         elif self.path == "/auth/refresh":
             limit = refresh_limit

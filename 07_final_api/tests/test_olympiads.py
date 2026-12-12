@@ -1,8 +1,8 @@
 from datetime import date, timedelta
 import pytest
 from app.models.olympiad import Olympiad
-from app.records import insert_olympiad
-from app.database import connect
+from app.records import insert_record
+from app.db.session import session_scope
 from app.runtime import run
 
 BASE='/api/v1'
@@ -39,8 +39,8 @@ def test_crud_forbidden(client, headers, accounts, olympiad, actor):
 def test_filter_and_versions(client, db, accounts, olympiad):
     """Отбор, поиск и пагинация возвращают ожидаемые мероприятия."""
     async def add_history():
-        async with connect() as connection:
-            await insert_olympiad(connection, Olympiad(title='Историческая олимпиада',
+        async with session_scope() as connection:
+            await insert_record(connection, Olympiad(title='Историческая олимпиада',
                 teacher_id=accounts['teacher'].id, start_date=date(2020,1,1), end_date=date(2020,1,1)))
     run(add_history())
     response=client.get(BASE+'/olympiads',params={'year':2020})

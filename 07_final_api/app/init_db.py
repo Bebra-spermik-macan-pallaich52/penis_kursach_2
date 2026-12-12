@@ -1,6 +1,6 @@
 from app.names import read_full_name
 from app.errors import log_error
-from app.database import fetch_one
+from sqlmodel import select
 from app.runtime import run
 import asyncio
 from datetime import date
@@ -9,8 +9,8 @@ import os
 from uuid import uuid4
 from app.documents import make_docx
 from app.config import STORAGE
-from app.database import connect
-from app.records import insert_user, insert_olympiad, insert_participation, insert_attachment
+from app.db.session import session_scope
+from app.records import insert_user, insert_record
 from app.migrate import migrate
 from app.models.user import User
 from app.models.olympiad import Olympiad
@@ -38,7 +38,7 @@ async def add_user(db, username, password, role, full_name, **extra):
 
 async def seed_demo(db):
     try:
-        if await fetch_one(db, "SELECT 1 FROM users LIMIT 1"):
+        if await db.scalar(select(User.id).limit(1)):
             print("База непустая: демонстрационные данные не добавлены и не изменены")
             return
         admin = await add_user(db, "admin", "Admin2026!", "admin", "Администратор учебной системы")
@@ -103,9 +103,9 @@ async def seed_demo(db):
                     end_date=event_date,
                     protocol_status=["draft", "published", "prepared"][i % 3],
                 )
-                await insert_olympiad(db, olympiad)
+                await insert_record(db, olympiad)
                 for k in range(3):
-                    await insert_participation(
+                    await insert_record(
                         db,
                         Participation(
                             olympiad_id=olympiad.id,
@@ -131,7 +131,7 @@ async def seed_demo(db):
                     path = STORAGE / name
                     await asyncio.to_thread(path.write_bytes, content)
                     created_files.append(path)
-                    await insert_attachment(
+                    await insert_record(
                         db,
                         Attachment(
                             olympiad_id=olympiad.id,
@@ -164,10 +164,10 @@ async def main():
         )
         args = parser.parse_args()
         await migrate()
-        async with connect() as db:
+        async with session_scope() as db:
             if args.demo:
                 await seed_demo(db)
-            elif not await fetch_one(db, "SELECT 1 FROM users LIMIT 1"):
+            elif not await db.scalar(select(User.id).limit(1)):
                 username = os.getenv("ADMIN_USERNAME", "admin")
                 password = os.getenv("ADMIN_PASSWORD", "")
                 if len(password) < 8:

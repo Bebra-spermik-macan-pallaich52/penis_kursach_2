@@ -22,13 +22,14 @@ def main():
     try:
         print("Подключение к API:", BASE_URL)
         token = None
+        refresh_token = None
         while True:
             print(
                 """
 1 — олимпиады, 2 — карточка, 3 — протокол, 4 — документы"""
             )
             print(
-                "5 — войти, 6 — профиль, 7 — мои результаты, 8 — записаться, 9 — обновить токен, 0 — выход"
+                "5 — войти, 6 — профиль, 7 — мои результаты, 8 — записаться, 9 — обновить токен, 10 — завершить сеанс, 0 — закрыть клиент"
             )
             try:
                 choice = input("Команда: ").strip()
@@ -48,11 +49,13 @@ def main():
                 elif choice == "5":
                     response = accounts.login(input("Логин: "), getpass("Пароль: "))
                     if response.ok:
-                        token = response.json()["access_token"]
+                        pair = response.json()
+                        token = pair["access_token"]
+                        refresh_token = pair["refresh_token"]
                         print("Вход выполнен")
                     else:
                         show_response(response)
-                elif choice in ("6", "7", "8", "9"):
+                elif choice in ("6", "7", "8", "9", "10"):
                     if not token:
                         print("Сначала выполните вход")
                     elif choice == "6":
@@ -60,12 +63,19 @@ def main():
                     elif choice == "7":
                         show_response(accounts.get_results(token))
                     elif choice == "9":
-                        response = accounts.refresh_session(token)
+                        response = accounts.refresh_session(refresh_token)
                         if response.ok:
-                            token = response.json()["access_token"]
+                            pair = response.json()
+                            token = pair["access_token"]
+                            refresh_token = pair["refresh_token"]
                             print("Токен обновлён")
                         else:
                             show_response(response)
+                    elif choice == "10":
+                        response = accounts.logout(token)
+                        if response.ok:
+                            token = refresh_token = None
+                        show_response(response)
                     else:
                         show_response(accounts.enroll(int(input("Номер олимпиады: ")), token))
                 else:
