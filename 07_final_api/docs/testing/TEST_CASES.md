@@ -1,5 +1,7 @@
 # Тестовые сценарии API
 
+[Подробные карточки каждого теста](INDEX.md) · [Word](TEST_CASES.docx) · [PDF](TEST_CASES.pdf)
+
 Основная ветка, отдельная PostgreSQL с суффиксом `_test`.
 
 ## TC01 — Хеши, вход и JWT

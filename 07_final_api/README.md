@@ -1,35 +1,83 @@
-# 7. Итоговое API
+# Олимпиады и конкурсы профессионального мастерства
 
-## Установка в Windows
+API для регистрации студентов, приёма заявок, выставления баллов, публикации протоколов и формирования отчётов. Сервер работает на FastAPI и PostgreSQL. Для работы с данными используются SQLModel, SQLAlchemy и asyncpg.
 
-Установите Python **3.12** и PostgreSQL **18**. Служба PostgreSQL должна работать на порту **5432**. Откройте PowerShell в папке `07_final_api` и выполняйте команды по одной:
+[Описание API](docs/api/API.md) · [Карточки тестов](docs/testing/INDEX.md) · [Word](docs/testing/TEST_CASES.docx) · [PDF](docs/testing/TEST_CASES.pdf) · [Пояснительная записка](docs/coursework/Пояснительная_записка.pdf)
+
+## Установка
+
+Команды рассчитаны на Windows PowerShell, Python 3.12 и локальный PostgreSQL на порту 5432. Сервер проверен на PostgreSQL 16.16. В примере указан путь к PostgreSQL 18. Замените номер каталога на установленную версию.
+
+### 1. Создайте окружение и установите зависимости
+
+Откройте PowerShell в папке `07_final_api`.
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe --version
-.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/setup_database.sql
-.\.venv\Scripts\python.exe scripts/configure.py
-.\.venv\Scripts\python.exe scripts/create_test_db.py
-.\.venv\Scripts\python.exe -m app.migrate
-.\.venv\Scripts\python.exe -m app.init_db --demo
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-lock.txt
 ```
 
-При запросе psql введите пароль пользователя `postgres`, заданный при установке PostgreSQL. Для PostgreSQL 17 замените `18` в пути на `17`. Скрипт создаёт базы `olympiads_stage07` и `olympiads_stage07_test` автоматически.
+Если PowerShell запрещает активацию, используйте `.\.venv\Scripts\python.exe` вместо `python` во всех командах. В каждом новом окне нужно снова активировать окружение или указать полный путь к интерпретатору.
 
-Если роль `olympiad` уже существует с другим паролем, после `configure.py` укажите этот пароль в обеих строках подключения файла `.env`, затем продолжите команды. При другом порте добавьте `-p НОМЕР_ПОРТА` к psql и исправьте порт в `.env` перед подключением Python к БД.
-
-## Запуск
-
-Приложение подключается к PostgreSQL через SQLAlchemy и asyncpg.
+### 2. Подготовьте PostgreSQL
 
 ```powershell
-.\.venv\Scripts\python.exe -m app.run
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/setup_database.sql
+python scripts/configure.py
 ```
 
-Откройте `http://127.0.0.1:8000/api/v1/docs`. Вторая версия: `http://127.0.0.1:8000/api/v2/docs`.
+Введите пароль пользователя PostgreSQL `postgres`. Скрипт создаёт роль `olympiad` и две базы — `olympiads_stage07` для приложения и `olympiads_stage07_test` для pytest. Скрипт настройки создаёт локальный `.env` со случайным `JWT_SECRET`. Существующие настройки сохраняются.
 
-Для входа нажмите **Authorize**:
+Если роль уже была создана с другим паролем, измените `DATABASE_URL` и `TEST_DATABASE_URL` в `.env`. Для другого порта добавьте `-p НОМЕР_ПОРТА` к команде psql и исправьте оба адреса. Никогда не загружайте файл `.env` в Git.
+
+### 3. Проверьте подключения и заполните учебную базу
+
+```powershell
+python scripts/create_test_db.py
+python -m app.migrate
+python -m app.init_db --demo
+```
+
+На пустой базе появятся 111 пользователей, 50 олимпиад, 150 заявок и 200 документов. Если в таблице пользователей уже есть записи, загрузка учебных данных пропускается.
+
+### 4. Запустите сервер
+
+```powershell
+python -m app.run
+```
+
+[Состояние сервера](http://127.0.0.1:8000/health) · [Swagger v1](http://127.0.0.1:8000/api/v1/docs) · [Swagger v2](http://127.0.0.1:8000/api/v2/docs) · [ReDoc v2](http://127.0.0.1:8000/api/v2/redoc)
+
+Обе версии маршрутов работают в одном процессе. В v1 список олимпиад возвращается массивом, в v2 доступны страницы и поиск. Для остановки нажмите **Ctrl+C**. При следующих запусках достаточно команды запуска сервера.
+
+## Структура проекта
+
+```text
+07_final_api/
+├── app/
+│   ├── main.py           Сборка приложения FastAPI
+│   ├── api/
+│   │   ├── v1/           Маршруты первой версии
+│   │   ├── v2/           Маршруты второй версии
+│   │   └── controllers/  Обработчики операций
+│   ├── models/           Таблицы SQLModel
+│   ├── schemas/          Форматы запросов и ответов
+│   ├── db/               Асинхронные подключения и транзакции
+│   ├── create_token.py   Выпуск токенов и вычисление хешей
+│   ├── refresh_token.py  Обновление и отзыв сессий
+│   └── rate_limit.py     Ограничения SlowAPI
+├── client/               Консольный клиент
+├── migrations/           Версии схемы PostgreSQL
+├── scripts/              Настройка, проверка и демонстрация
+├── tests/                Проверки приложения и базы
+├── tests_http/           Сценарии HTTPX для Uvicorn
+└── docs/                 Описание API, записка и тестовые документы
+```
+
+## Использование
+
+В Swagger нажмите **Authorize** и введите учебные данные. Используйте эти пароли только на локальном стенде.
 
 | Роль | Логин | Пароль |
 |---|---|---|
@@ -37,15 +85,24 @@ py -3.12 -m venv .venv
 | Преподаватель | teacher1 | Teacher2026! |
 | Студент | student1 | Student2026! |
 
-Остановка сервера: **Ctrl+C**. При следующих запусках повторяйте только команду запуска. Если порт занят, добавьте `--port 8001` и открывайте адрес на порту 8001.
+### Как получить опубликованный протокол
 
-## Архитектура и сеансы
+1. Администратор создаёт олимпиаду и назначает преподавателя. Для демонстрации задайте обе даты сегодняшним числом.
+2. Студент находит олимпиаду и подаёт заявку. Повторная заявка возвращает 409.
+3. Ответственный преподаватель выставляет каждому участнику балл и результат, затем переводит протокол в `prepared`.
+4. Администратор публикует протокол со статусом `published`. Гостю открывается итог, студент видит свой результат, администратор может сверить журнал и годовую статистику.
 
-Роутеры FastAPI лежат в `app/api/v1` и `app/api/v2`. Обработчики передают
-проверенные данные контроллерам из `app/api/controllers`. Модели SQLModel
-используют асинхронную сессию SQLAlchemy с драйвером asyncpg. При старте
-сервер применяет недостающие SQL-миграции. Их также можно применить заранее
-через `python -m app.migrate`. Миграция 004 добавляет типы токенов и журнал.
+В Swagger при смене роли завершите локальную авторизацию и войдите под другой учётной записью. Для отзыва токенов на сервере вызовите `DELETE /auth/session` до удаления данных авторизации в Swagger.
+
+### Консольный клиент
+
+В другом окне PowerShell из папки проекта выполните `.\.venv\Scripts\python.exe -m client.main`. Команды 1–4 открывают список, карточку, протокол и документы. Команда 5 выполняет вход, 6 открывает профиль, 7 показывает результаты, 8 подаёт заявку, 9 обновляет токен, 10 завершает сеанс. Команда 0 закрывает клиент.
+
+Для автоматической демонстрации на учебном сервере с портом 8000 выполните `python -m scripts.smoke`. Скрипт создаёт учебные записи и сохраняет четыре отчёта в `reports/smoke/`.
+
+## Безопасность и сессии
+
+Все относительные пути ниже начинаются с `/api/v1` или `/api/v2`. Сервер связывает токены одной пары через `session_id` в таблице `auth_sessions`. Для доступа он проверяет подпись, срок JWT, запись в базе и состояние аккаунта.
 
 - `POST /auth/login` и `POST /auth/token` принимают форму с полями
   `username` и `password` и выдают пару `access_token` и `refresh_token`.
@@ -78,41 +135,40 @@ SlowAPI считает запросы по IP клиента до обработ
 `Retry-After` в секундах. Счётчики хранятся в памяти процесса Uvicorn.
 `/health`, статические файлы и страницы документации идут вне этих квот.
 
-## Запуск тестов
+## Тестирование
+
+[План](docs/testing/TEST_PLAN.md) · [162 карточки](docs/testing/INDEX.md) · [Отчёт](docs/testing/TESTING.md)
+
+### Проверки приложения
+
+Остановите сервер, если он подключён к тестовой базе. Перед запуском убедитесь, что `TEST_DATABASE_URL` указывает на отдельную БД с суффиксом `_test`. **Тесты очищают таблицы в этой базе.**
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing --cov-report=html --cov-report=json:reports/coverage.json --junitxml=reports/junit.xml --cov-fail-under=80
+python -m pytest tests --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=80 --junitxml=reports/junit.xml
 ```
 
-Сервер для этого набора запускать не требуется. Тесты очищают указанную
-тестовую базу с суффиксом `_test`.
+Для отдельной проверки сессий выполните `python -m pytest -v tests/test_sessions.py tests/test_refresh_pair.py tests/test_refresh.py`. Отдельный сервер для этих тестов не требуется.
 
-Для отдельного набора `tests_http` запустите Uvicorn с выделенной учебной
-БД, заполненной через `python -m app.init_db --demo`. Эти сценарии используют
-HTTPX, тестовые роли и сгенерированные Faker данные. Они создают и изменяют
-записи по HTTP. Укажите адрес локального тестового сервера.
+### Проверки через HTTPX
+
+В отдельном окне PowerShell с активированным окружением запустите учебный сервер. Пример использует тестовую БД после завершения основного набора. Не запускайте эти два набора одновременно на одной БД.
 
 ```powershell
-$env:TEST_HTTP_BASE_URL = "http://127.0.0.1:8000"
-.\.venv\Scripts\python.exe -m pytest -v tests_http
+$env:DATABASE_URL = "postgresql://olympiad:olympiad_local@localhost:5432/olympiads_stage07_test"
+$env:STORAGE_DIR = "$PWD\reports\http-storage"
+python -m app.init_db --demo
+python -m app.run --port 8367 --no-reload
 ```
 
-[Результаты двух прогонов](docs/testing/TESTING.md).
-
-## Запуск клиента и демонстрационного сценария
-
-При работающем сервере откройте второе окно PowerShell в этой папке.
-
-Клиент:
+Если вы меняли параметры подключения, подставьте своё значение `TEST_DATABASE_URL` из `.env`. В другом окне с активированным окружением выполните команды ниже.
 
 ```powershell
-.\.venv\Scripts\python.exe -m client.main
+$env:TEST_HTTP_BASE_URL = "http://127.0.0.1:8367"
+python -m pytest -v tests_http --junitxml=reports/http.xml
 ```
 
-Автоматический сценарий с созданием учебных данных и четырёх отчётов:
+HTTPX и Faker используют демонстрационные аккаунты. После прогона опубликованная тестовая олимпиада остаётся в учебной базе. Остановите учебный сервер и закройте его окно, чтобы временная переменная `DATABASE_URL` не повлияла на обычный запуск.
 
-```powershell
-.\.venv\Scripts\python.exe -m scripts.smoke
-```
+## Разработчик
 
-Для сценария сервер должен работать на порту 8000. Отчёты сохраняются в `reports\smoke`.
+Пеннер Андрей Владимирович · Екатеринбургский монтажный колледж
