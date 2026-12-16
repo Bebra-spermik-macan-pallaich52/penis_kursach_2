@@ -2,16 +2,21 @@
 
 REST-сервис на FastAPI для учёта участия студентов в олимпиадах. Студент подаёт заявку, преподаватель выставляет баллы, администратор публикует протокол. По итогам можно скачать документы Word и Excel.
 
-**[Финальная работа](07_final_api/)** · [Установка и запуск](07_final_api/README.md) · [Описание API](07_final_api/docs/api/API.md)
+| Папка | Что открыть |
+|---|---|
+| [07_final_api](07_final_api/) | [Установка и запуск](07_final_api/README.md) · [Сервер](07_final_api/app/) · [Клиент](07_final_api/client/) · [Тесты приложения](07_final_api/tests/) · [HTTP-тесты](07_final_api/tests_http/) |
+| [docs](docs/) | [Все материалы](docs/README.md) · [Карточки проверок](docs/testing/INDEX.md) · [Описание API](docs/api/API.md) · [Диаграммы](docs/diagrams/) |
+
+[Скачать проект и документы одним архивом](https://github.com/Bebra-spermik-macan-pallaich52/penis_kursach_2/archive/refs/heads/main.zip). После распаковки откройте `docs/index.html` в браузере для поиска по карточкам без запуска сервера.
 
 ## Документы
 
 | Материал | Ссылки |
 |---|---|
-| Пояснительная записка | [Word](07_final_api/07_Пояснительная_записка.docx) · [PDF](07_final_api/docs/coursework/Пояснительная_записка.pdf) |
-| 162 карточки тестирования | [Читать на GitHub](07_final_api/docs/testing/INDEX.md) · [Word](07_final_api/docs/testing/TEST_CASES.docx) · [PDF](07_final_api/docs/testing/TEST_CASES.pdf) |
-| Проверка API | [План](07_final_api/docs/testing/TEST_PLAN.md) · [Отчёт и результаты pytest](07_final_api/docs/testing/TESTING.md) |
-| Сессии | [Обновление access](07_final_api/docs/testing/cases/116.md) · [Хранение хешей и выход](07_final_api/docs/testing/cases/120.md) |
+| Пояснительная записка | [Word](docs/coursework/Пояснительная_записка.docx) · [PDF](docs/coursework/Пояснительная_записка.pdf) |
+| 162 карточки тестирования | [Читать на GitHub](docs/testing/INDEX.md) · [Word](docs/testing/TEST_CASES.docx) · [PDF](docs/testing/TEST_CASES.pdf) |
+| Проверка API | [План](docs/testing/TEST_PLAN.md) · [Отчёт и результаты pytest](docs/testing/TESTING.md) |
+| Сессии | [Обновление access](docs/testing/cases/116.md) · [Хранение хешей и выход](docs/testing/cases/120.md) |
 
 ## Установка
 

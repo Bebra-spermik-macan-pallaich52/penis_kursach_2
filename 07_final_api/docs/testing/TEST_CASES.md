@@ -16,7 +16,9 @@
 
 Автоматизация: test_password_keeps_spaces; test_password_hashes; test_login_profile_logout; test_bad_login; test_inactive_login; test_invalid_token; test_missing_user_and_expired_token; test_refresh_rotates_token; test_refresh_rejects_invalid_and_expired_tokens; test_refresh_after_account_block; test_token_functions_and_unique_values.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 200 при входе. В ответе есть `access_token` и `refresh_token`. В профиле `fullName = "student Тестовый Пользователь"`, поле `passwordHash` отсутствует. После выхода оба токена отклонены со статусом 401.
 
 ## TC02 — Профиль и управление аккаунтами
 
@@ -30,7 +32,9 @@
 
 Автоматизация: test_password_change_keeps_exact_old_and_new_values; test_admin_password_reset_keeps_spaces; test_profile_and_password; test_admin_accounts; test_duplicate_profile_email.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 200 при изменении профиля, `email = "new@example.org"`. После блокировки `isActive = false`, запрос профиля со старым токеном завершился со статусом 401.
 
 ## TC03 — Создание пользователей
 
@@ -44,7 +48,9 @@
 
 Автоматизация: test_create_student; test_create_teacher_and_duplicate; test_user_validation.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 201 при создании студента сотрудником. В JSON `course = 3`, поле `password` отсутствует. При повторной регистрации преподавателя статус 409.
 
 ## TC04 — Карточки и полный PUT
 
@@ -58,7 +64,9 @@
 
 Автоматизация: test_crud; test_crud_forbidden; test_invalid_text_is_validation_error; test_invalid_olympiad; test_inactive_teacher; test_cannot_modify_finalized.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 201 при создании. При чтении по `id` получено `title = "Новая олимпиада"`. После PATCH `title = "Изменённая олимпиада"`, после PUT `description = "Полная замена"`. После удаления статус 404.
 
 ## TC05 — Список и версии
 
@@ -72,7 +80,9 @@
 
 Автоматизация: test_filter_and_versions; test_pagination_validation.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 200. При `pageSize = 1` получено `total = 2`, в массиве `items` один элемент. На третьей странице `items = []`.
 
 ## TC06 — Заявки
 
@@ -86,7 +96,9 @@
 
 Автоматизация: test_enrollment_and_deletion; test_complete_workflow.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 201 при первой записи, в ответе есть `id` заявки. Повторная запись дала статус 409. После отмены со статусом 204 личный список заявок пуст.
 
 ## TC07 — Ответственность и чужие данные
 
@@ -100,7 +112,9 @@
 
 Автоматизация: test_ownership.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 403 при попытке изменить чужую заявку. В списке протоколов у ответственного преподавателя одна запись, у другого преподавателя пустой массив.
 
 ## TC08 — Цикл протокола
 
@@ -114,7 +128,9 @@
 
 Автоматизация: test_complete_workflow; test_protocol_incomplete_future_and_validation; test_not_found.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 404 при чтении неопубликованного протокола. В личном списке `[0].score = null`. После публикации статус 200, `participants[0].score = 95.5`, `participants[0].result = "winner"`. Поля `email` и `birthDate` скрыты.
 
 ## TC09 — Word/Excel и годовой отчёт
 
@@ -128,7 +144,9 @@
 
 Автоматизация: test_complete_workflow; test_excel_formula_safety; test_draft_export.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 200 при выгрузке. В DOCX найдено ФИО участника, в XLSX число 95,5. В статистике после публикации `winners = 1` и `published = 1`. Оба значения подтверждены в Excel.
 
 ## TC10 — Положения и бланки
 
@@ -142,7 +160,9 @@
 
 Автоматизация: test_upload_download_replace_delete; test_templates; test_multiple_awards_and_permissions.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 201 при загрузке. В ответе есть `id`, в публичном массиве отсутствует `[0].storedName`. После замены по тому же идентификатору скачан текст «New document».
 
 ## TC11 — Задания прошлых лет
 
@@ -156,7 +176,9 @@
 
 Автоматизация: test_past_tasks.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 404 при скачивании текущего задания. Публичный список пуст. После переноса даты на предыдущий год статус 200, в списке один элемент.
 
 ## TC12 — Валидация и хранение файлов
 
@@ -170,7 +192,9 @@
 
 Автоматизация: test_invalid_document_text_is_validation_error; test_file_validation; test_office_uploads; test_missing_file; test_no_path_traversal.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 201 для корректных DOCX и XLSX, 413 для файла на байт больше 5 МиБ. Для ложного PDF и EXE статус 422, в JSON есть поле `detail`.
 
 ## TC13 — Документация и доступ v2
 
@@ -184,7 +208,9 @@
 
 Автоматизация: test_versioned_documentation; test_guest_cannot_create_olympiad; test_v2_security_and_write; test_documentation_and_security_schema; test_health_and_static; test_complete_response_contracts.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+Статус 200 при запросе обеих схем OpenAPI. Для OAuth2 указано `tokenUrl = "auth/token"`. Схема `ParticipationRead` содержит `id`, `olympiadId`, `studentId`, `fullName`, `score` и `result`. В `TokenRead` есть `access_token`.
 
 ## TC14 — Объём данных и повторный запуск
 
@@ -198,7 +224,9 @@
 
 Автоматизация: test_demo_records_and_repeat.
 
-Факт: пройдено в повторном прогоне; метрики — [TESTING.md](TESTING.md).
+**Фактический результат**
+
+В БД найдены 111 пользователей, 50 олимпиад, 150 заявок и 200 вложений. Повторное заполнение сохранило количества строк и имена 200 документов.
 
 ## Дополнительная валидация
 
