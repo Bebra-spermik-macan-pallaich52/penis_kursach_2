@@ -1,5 +1,7 @@
 # Документы проекта
 
+[Все 162 тест-кейса в одной таблице](testing/TEST_CASES_LIST.md) · В VS Code откройте файл и нажмите **Ctrl+Shift+V** для предпросмотра Markdown.
+
 - [Пояснительная записка DOCX](coursework/Пояснительная_записка.docx).
 - [Пояснительная записка PDF](coursework/Пояснительная_записка.pdf).
 - [Требования](coursework/REQUIREMENTS.md).

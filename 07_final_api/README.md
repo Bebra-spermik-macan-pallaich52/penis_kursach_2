@@ -1,5 +1,7 @@
 # Олимпиады и конкурсы профессионального мастерства
 
+[Все 162 тест-кейса в одной таблице](TEST_CASES_LIST.md) · В VS Code откройте файл и нажмите **Ctrl+Shift+V** для предпросмотра Markdown.
+
 API для регистрации студентов, приёма заявок, выставления баллов, публикации протоколов и формирования отчётов. Сервер работает на FastAPI и PostgreSQL. Для работы с данными используются SQLModel, SQLAlchemy и asyncpg.
 
 [Описание API](docs/api/API.md) · [Карточки тестов](docs/testing/INDEX.md) · [Word](docs/testing/TEST_CASES.docx) · [PDF](docs/testing/TEST_CASES.pdf) · [Пояснительная записка](docs/coursework/Пояснительная_записка.pdf)
